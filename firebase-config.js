@@ -1,8 +1,8 @@
 window.HAN_FIREBASE = {
-    apiKey: "AIzaSyBDlCXpmIgIncK-G3oV8MbR1cCcm6PCxyc",
-    authDomain: "korean-vocabulary-dc116.firebaseapp.com",
-    projectId: "korean-vocabulary-dc116",
-    appId: "1:112481789396:web:fcd5c1aae96daf478de241"
+    apiKey: "AIzaSyAEBAMiehq7f-1_-2k3h4ae-zwjxdJ8CV4",
+    authDomain: "korean-vocabulary-dev.firebaseapp.com",
+    projectId: "korean-vocabulary-dev",
+    appId: "1:283195399822:web:95f500d9bd3a620be773df"
 };
 
-window.HAN_OWNER_UID = 'ZHI9wFwsC3NFTMpIyOoSlbfmboi1';
+window.HAN_OWNER_UID = 'temporary';
