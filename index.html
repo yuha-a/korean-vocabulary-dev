@@ -1,1 +1,169 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fdeef2"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css"><title>韓国語単語帳</title></head><body><main><label class="language-picker">Language / 言語<select id="uiLanguage"><option value="ja">日本語</option><option value="ko">한국어</option></select></label><div id="gate" class="panel"><p id="gateStatus" role="status">接続設定を確認中</p><button id="gateLogin">Googleでログイン</button><button id="gateLogout" hidden>ログアウト</button></div><div id="privateApp" hidden inert><header><h1>韓国語単語帳</h1><small id="offline">オフライン準備中</small></header><nav><button data-tab="study">学習</button><button data-tab="manage">単語管理</button><button data-tab="history">記録</button><button data-tab="settings">設定</button></nav><section id="study"><div class="panel"><label>単語帳<select id="deck"></select></label><label>出題方向<select id="direction"><option value="ko">韓国語 → 日本語</option><option value="ja">日本語 → 韓国語</option><option value="random">ランダム</option></select></label><label>正解条件<select id="answerMode"><option value="any">通常モード（1つでも正解）</option><option value="all">完全一致モード（すべて正解）</option></select></label><div class="range"><label>開始番号<input id="from" type="number" min="1" placeholder="指定なし"></label><label>終了番号<input id="to" type="number" min="1" placeholder="指定なし"></label></div><label class="check"><input type="checkbox" id="shuffle">ランダム順</label><label class="check"><input type="checkbox" id="weak">苦手単語のみ</label><label>習熟度で絞り込み<select id="masterFilter"><option value="all">すべて</option><option value="low">50%以下</option><option value="notFull">100%未満（習得済みを除外）</option><option value="new">未学習のみ</option></select></label><label class="check"><input type="checkbox" id="lowFirst">習熟度の低い順（ランダム順より優先）</label><button id="start" class="primary">学習開始</button></div><div id="quiz" class="panel" hidden><p id="progress"></p><progress id="bar" value="0" max="1"></progress><div class="flash" aria-live="polite"><small id="side"></small><div class="word-heading"><strong id="word"></strong><span id="multiStar" class="multi-star" title="複数の意味がある単語" aria-label="複数の意味がある単語" hidden>★</span></div><small id="activeMode"></small></div><form id="answerForm"><label id="answerLabel" for="answer">答えを入力</label><input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="答えを入力"><button id="checkAnswer" class="primary" type="submit">採点する</button></form><p id="feedback" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><button id="nextAnswer" class="primary" hidden>次の問題</button><p id="score"></p></div><p id="result" role="status"></p><div id="resultPanel" class="panel" hidden><h2>学習完了！</h2><p id="resultTotal" role="status"></p><div id="resultPie" class="result-pie" role="img"><svg class="result-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle id="resultTrack" cx="50" cy="50" r="41" fill="none" stroke-width="16"/><circle id="resultArc" cx="50" cy="50" r="41" fill="none" stroke-width="16" transform="rotate(-90 50 50)"/></svg><div class="result-center" aria-hidden="true"><strong id="resultPct"></strong><small>正答率</small></div></div><div class="result-legend"><span><i class="right-dot"></i><b id="resultRight"></b></span><span><i class="wrong-dot"></i><b id="resultWrong"></b></span></div><h2 id="mistakeTitle"></h2><ul id="mistakeList"></ul></div></section><section id="manage" hidden><div class="panel"><h2>CSV読み込み</h2><p>UTF-8 CSV：id,korean,japanese,category</p><a href="data:text/csv;charset=utf-8,id%2Ckorean%2Cjapanese%2Ccategory%0A" download="template.csv">サンプルCSV</a><label>取り込み方式<select id="importMode"><option value="merge">追加・更新（分類＋番号が同じ単語を更新）</option><option value="replace">全単語を差し替え（学習記録も初期化）</option></select></label><input type="file" id="csv" accept=".csv,text/csv"><p id="importStatus" role="status"></p></div><div class="panel"><h2>単語の追加・編集</h2><form id="editor"><label>番号<input id="eid" type="number" min="1" step="1" required></label><label>韓国語<input id="eko" required lang="ko"></label><label>日本語（複数の訳は「、」で区切る）<input id="eja" required></label><label>分類<input id="ecat" required placeholder="初級800語"></label><div class="actions"><button type="submit" class="primary">保存</button><button type="button" id="clearEdit">新規入力</button></div></form><input id="search" placeholder="単語・番号・分類を検索" type="search"><p id="count"></p><div id="wordList"></div><button id="more" hidden>さらに表示</button></div><div class="panel"><h2>日本語の表記揺れ辞書</h2><p id="variantCount"></p><p>同じ意味・表記の違いだけ登録してください。複数訳の正解条件は学習モードに従います。標準辞書は自動で適用されます。</p><form id="variantForm"><label>基準表記<input id="variantCanonical" required placeholder="おとなしい"></label><label>別表記<input id="variantAlias" required placeholder="大人しい"></label><button type="submit" class="primary">表記を追加</button></form><label>辞書CSVを追加（canonical,variant）<input id="variantCsv" type="file" accept=".csv,text/csv"></label><button id="variantExport">辞書CSVを保存</button><button id="variantReset">追加辞書を初期化</button></div><div class="panel"><h2>バックアップ</h2><button id="exportCsv">単語CSVを保存</button><button id="backup">学習記録込みJSONを保存</button><label>JSONから復元（全データ上書き）<input id="restore" type="file" accept=".json,application/json"></label></div></section><section id="history" hidden><div class="panel"><h2>学習記録</h2><label>習熟度の単語帳<select id="masterDeck"></select></label><div id="masterSummary"></div><h2>100語ごとの習熟度</h2><div id="masterRanges"></div><p class="muted">各方向で4回連続正解すると100%。不正解でその方向の連続正解数は0に戻ります。総合は2方向の平均です。旧版の正誤記録は累計に残りますが、方向別習熟度には反映しません。</p><h2 class="daily-heading">日別の学習記録</h2><p id="summary" class="daily-summary"></p><div id="days"></div><button id="resetHistory">学習記録を初期化</button></div></section><section id="settings" hidden><div class="panel"><h2>クラウド保存</h2><p id="cloudStatus" style="overflow-wrap:anywhere" role="status">接続設定を確認中</p><p id="cloudAccount"></p><button id="cloudLogin">Googleでログイン</button><button id="cloudLogout" hidden>ログアウト</button><button id="cloudNow" hidden>今すぐ同期</button><button id="cloudResolve" hidden>同期の競合を解決</button><p id="cloudTime"></p><button id="deleteAccount">アカウント削除</button><div id="adminPanel" hidden><div id="pendingPanel" hidden><h2>承認待ちユーザー</h2><div id="members"></div></div><details id="approvedPanel" hidden><summary>承認済み・利用停止ユーザー</summary><div id="approvedMembers"></div></details></div><p>同期前に学習記録込みJSONを保存してください。共有端末では使用しないでください。</p></div></section><footer>端末内保存 · 通信不要（初回読み込み後）</footer></div></main><script src="i18n.js" defer></script><script src="variants.js" defer></script><script src="app.js" defer></script><script src="firebase-config.js?v=31" defer></script><script type="module" src="sync.js?v=31"></script></body></html>
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#fdeef2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="style.css">
+    <title>韓国語単語帳</title>
+</head>
+
+<body>
+    <main><label class="language-picker">Language / 言語<select id="uiLanguage">
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+            </select></label>
+        <div id="gate" class="panel">
+            <p id="gateStatus" role="status">接続設定を確認中</p><button id="gateLogin">Googleでログイン</button><button
+                id="gateLogout" hidden>ログアウト</button>
+        </div>
+        <div id="privateApp" hidden inert>
+            <header>
+                <h1>韓国語単語帳</h1><small id="offline">オフライン準備中</small>
+            </header>
+            <nav><button data-tab="study">学習</button><button data-tab="manage">単語管理</button><button
+                    data-tab="history">記録</button><button data-tab="settings">設定</button></nav>
+            <section id="study">
+                <div class="panel"><label>単語帳<select id="deck"></select></label><label>出題方向<select id="direction">
+                            <option value="ko">韓国語 → 日本語</option>
+                            <option value="ja">日本語 → 韓国語</option>
+                            <option value="random">ランダム</option>
+                        </select></label><label>正解条件<select id="answerMode">
+                            <option value="any">通常モード（1つでも正解）</option>
+                            <option value="all">完全一致モード（すべて正解）</option>
+                        </select></label>
+                    <div class="range"><label>開始番号<input id="from" type="number" min="1"
+                                placeholder="指定なし"></label><label>終了番号<input id="to" type="number" min="1"
+                                placeholder="指定なし"></label></div><label class="check"><input type="checkbox"
+                            id="shuffle">ランダム順</label><label class="check"><input type="checkbox"
+                            id="weak">苦手単語のみ</label><label>習熟度で絞り込み<select id="masterFilter">
+                            <option value="all">すべて</option>
+                            <option value="low">50%以下</option>
+                            <option value="notFull">100%未満（習得済みを除外）</option>
+                            <option value="new">未学習のみ</option>
+                        </select></label><label class="check"><input type="checkbox"
+                            id="lowFirst">習熟度の低い順（ランダム順より優先）</label><button id="start" class="primary">学習開始</button>
+                </div>
+                <div id="quiz" class="panel" hidden>
+                    <p id="progress"></p><progress id="bar" value="0" max="1"></progress>
+                    <div class="flash" aria-live="polite"><small id="side"></small>
+                        <div class="word-heading"><strong id="word"></strong><span id="multiStar" class="multi-star"
+                                title="複数の意味がある単語" aria-label="複数の意味がある単語" hidden>★</span></div><small
+                            id="activeMode"></small>
+                    </div>
+                    <form id="answerForm"><label id="answerLabel" for="answer">答えを入力</label><input id="answer"
+                            type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+                            placeholder="答えを入力"><button id="checkAnswer" class="primary" type="submit">採点する</button>
+                    </form>
+                    <p id="feedback" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><button
+                        id="nextAnswer" class="primary" hidden>次の問題</button>
+                    <p id="score"></p>
+                </div>
+                <p id="result" role="status"></p>
+                <div id="resultPanel" class="panel" hidden>
+                    <h2>学習完了！</h2>
+                    <p id="resultTotal" role="status"></p>
+                    <div id="resultPie" class="result-pie" role="img"><svg class="result-ring" viewBox="0 0 100 100"
+                            aria-hidden="true" focusable="false">
+                            <circle id="resultTrack" cx="50" cy="50" r="41" fill="none" stroke-width="16" />
+                            <circle id="resultArc" cx="50" cy="50" r="41" fill="none" stroke-width="16"
+                                transform="rotate(-90 50 50)" />
+                        </svg>
+                        <div class="result-center" aria-hidden="true"><strong id="resultPct"></strong><small>正答率</small>
+                        </div>
+                    </div>
+                    <div class="result-legend"><span><i class="right-dot"></i><b id="resultRight"></b></span><span><i
+                                class="wrong-dot"></i><b id="resultWrong"></b></span></div>
+                    <h2 id="mistakeTitle"></h2>
+                    <ul id="mistakeList"></ul>
+                </div>
+            </section>
+            <section id="manage" hidden>
+                <div class="panel">
+                    <h2>CSV読み込み</h2>
+                    <p>UTF-8 CSV：id,korean,japanese,category</p><a
+                        href="data:text/csv;charset=utf-8,id%2Ckorean%2Cjapanese%2Ccategory%0A"
+                        download="template.csv">サンプルCSV</a><label>取り込み方式<select id="importMode">
+                            <option value="merge">追加・更新（分類＋番号が同じ単語を更新）</option>
+                            <option value="replace">全単語を差し替え（学習記録も初期化）</option>
+                        </select></label><input type="file" id="csv" accept=".csv,text/csv">
+                    <p id="importStatus" role="status"></p>
+                </div>
+                <div class="panel">
+                    <h2>単語の追加・編集</h2>
+                    <form id="editor"><label>番号<input id="eid" type="number" min="1" step="1"
+                                required></label><label>韓国語<input id="eko" required
+                                lang="ko"></label><label>日本語（複数の訳は「、」で区切る）<input id="eja"
+                                required></label><label>分類<input id="ecat" required placeholder="初級800語"></label>
+                        <div class="actions"><button type="submit" class="primary">保存</button><button type="button"
+                                id="clearEdit">新規入力</button></div>
+                    </form><input id="search" placeholder="単語・番号・分類を検索" type="search">
+                    <p id="count"></p>
+                    <div id="wordList"></div><button id="more" hidden>さらに表示</button>
+                </div>
+                <div class="panel">
+                    <h2>日本語の表記揺れ辞書</h2>
+                    <p id="variantCount"></p>
+                    <p>同じ意味・表記の違いだけ登録してください。複数訳の正解条件は学習モードに従います。標準辞書は自動で適用されます。</p>
+                    <form id="variantForm"><label>基準表記<input id="variantCanonical" required
+                                placeholder="おとなしい"></label><label>別表記<input id="variantAlias" required
+                                placeholder="大人しい"></label><button type="submit" class="primary">表記を追加</button></form>
+                    <label>辞書CSVを追加（canonical,variant）<input id="variantCsv" type="file"
+                            accept=".csv,text/csv"></label><button id="variantExport">辞書CSVを保存</button><button
+                        id="variantReset">追加辞書を初期化</button>
+                </div>
+                <div class="panel">
+                    <h2>バックアップ</h2><button id="exportCsv">単語CSVを保存</button><button
+                        id="backup">学習記録込みJSONを保存</button><label>JSONから復元（全データ上書き）<input id="restore" type="file"
+                            accept=".json,application/json"></label>
+                </div>
+            </section>
+            <section id="history" hidden>
+                <div class="panel">
+                    <h2>学習記録</h2><label>習熟度の単語帳<select id="masterDeck"></select></label>
+                    <div id="masterSummary"></div>
+                    <h2>100語ごとの習熟度</h2>
+                    <div id="masterRanges"></div>
+                    <p class="muted">
+                        各方向で4回連続正解すると100%。不正解でその方向の連続正解数は0に戻ります。総合は2方向の平均です。旧版の正誤記録は累計に残りますが、方向別習熟度には反映しません。</p>
+                    <h2 class="daily-heading">日別の学習記録</h2>
+                    <p id="summary" class="daily-summary"></p>
+                    <div id="days"></div><button id="resetHistory">学習記録を初期化</button>
+                </div>
+            </section>
+            <section id="settings" hidden>
+                <div class="panel">
+                    <h2>クラウド保存</h2>
+                    <p id="cloudStatus" style="overflow-wrap:anywhere" role="status">接続設定を確認中</p>
+                    <p id="cloudAccount"></p><button id="cloudLogin">Googleでログイン</button><button id="cloudLogout"
+                        hidden>ログアウト</button><button id="cloudNow" hidden>今すぐ同期</button><button id="cloudResolve"
+                        hidden>同期の競合を解決</button>
+                    <p id="cloudTime"></p><button id="deleteAccount">アカウント削除</button>
+                    <div id="adminPanel" hidden>
+                        <div id="pendingPanel" hidden>
+                            <h2>承認待ちユーザー</h2>
+                            <div id="members"></div>
+                        </div>
+                        <details id="approvedPanel" hidden>
+                            <summary>承認済み・利用停止ユーザー</summary>
+                            <div id="approvedMembers"></div>
+                        </details>
+                    </div>
+                    <p>同期前に学習記録込みJSONを保存してください。共有端末では使用しないでください。</p>
+                </div>
+            </section>
+            <footer>端末内保存 · 通信不要（初回読み込み後）</footer>
+        </div>
+    </main>
+    <script src="i18n.js" defer></script>
+    <script src="variants.js" defer></script>
+    <script src="app.js" defer></script>
+    <script src="firebase-config.js?v=31" defer></script>
+    <script type="module" src="sync.js?v=31"></script>
+</body>
+
+</html>
