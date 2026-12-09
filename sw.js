@@ -1,4 +1,4 @@
-const CACHE_NAME = "hanwords-v31-alpha";
+const CACHE_NAME = "hanwords-v32-alpha";
 const CORE = [
   "./",
   "./index.html",
@@ -7,7 +7,7 @@ const CORE = [
   "./i18n.js",
   "./variants.js",
   "./firebase-config.js?v=31",
-  "./sync.js?v=31",
+  "./sync.js?v=32",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

@@ -15,6 +15,29 @@ let adminUnsub,
   timer,
   meta;
 const metaKey = () => `hanwords-v3-meta:${uid}`;
+const legacyBackupKey = () =>
+  `hanwords-v3-legacy-backup:${config.projectId}:${uid}`;
+function backupLegacy(raw) {
+  const key = legacyBackupKey();
+  const previous = localStorage.getItem(key);
+  if (previous !== null && previous !== raw)
+    throw Error("既存の旧端末バックアップを保護しています");
+  localStorage.setItem(key, raw);
+  if (localStorage.getItem(key) !== raw)
+    throw Error("旧端末データのバックアップに失敗しました");
+}
+function downloadLegacy() {
+  const raw = localStorage.getItem(legacyBackupKey());
+  if (raw === null) return;
+  const url = URL.createObjectURL(
+    new Blob([raw], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "hanwords-v2-backup.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 const snapshot = () => JSON.stringify(window.hanBridge.get());
 const persist = () => localStorage.setItem(metaKey(), JSON.stringify(meta));
 function schedule() {
@@ -209,6 +232,10 @@ async function boot() {
       el("privateApp").inert = !open;
     };
     el("gateLogin").onclick = el("cloudLogin").onclick;
+    const adminPanel = el("adminPanel");
+    const adminHome = adminPanel.parentNode;
+    const adminNext = adminPanel.nextSibling;
+    el("legacyBackup").onclick = downloadLegacy;
     async function logout() {
       if (working || window.hanBridge.busy()) {
         status("学習・同期終了後に操作してください");
@@ -219,6 +246,16 @@ async function boot() {
         if (!meta || snapshot() !== meta.base || conflict) {
           status("未同期データがあるためログアウトできません");
           return;
+        }
+        if (localStorage.getItem(legacyBackupKey()) !== null) {
+          downloadLegacy();
+          if (
+            !confirm(
+              "旧端末バックアップを保存しましたか？ OKで端末から削除します。",
+            )
+          )
+            return;
+          localStorage.removeItem(legacyBackupKey());
         }
         localStorage.removeItem(metaKey());
       }
@@ -232,6 +269,13 @@ async function boot() {
       clearTimeout(timer);
       unsubscribe?.();
       adminUnsub?.();
+      adminPanel.hidden = true;
+      adminHome.insertBefore(adminPanel, adminNext);
+      el("pendingPanel").hidden = true;
+      el("approvedPanel").hidden = true;
+      el("members").replaceChildren();
+      el("approvedMembers").replaceChildren();
+      el("legacyBackup").hidden = true;
       uid = null;
       meta = null;
       conflict = false;
@@ -259,52 +303,6 @@ async function boot() {
           gate("承認待ち・または利用停止中。承認後に再ログインしてください");
           return;
         }
-        uid = user.uid;
-        window.hanBridge.open(uid);
-        ref = f.doc(db, "users", uid, "sync", "snapshot");
-        try {
-          meta = JSON.parse(localStorage.getItem(metaKey()) || "null");
-        } catch {}
-        const remote = await f.getDocFromServer(ref);
-        if (!meta && remote.exists()) {
-          if (
-            localStorage.getItem("hanwords-v3:" + uid) &&
-            JSON.stringify(window.hanBridge.get().data) !==
-              JSON.stringify(JSON.parse(remote.data().payload).data)
-          ) {
-            gate(
-              "端末とクラウドのデータが異なります。管理者に連絡してください",
-            );
-            uid = null;
-            window.hanBridge.close();
-            return;
-          }
-          if (uid === owner && localStorage.getItem("hanwords-v1")) {
-            const legacy = JSON.parse(localStorage.getItem("hanwords-v1"));
-            if (
-              JSON.stringify(legacy) !==
-              JSON.stringify(JSON.parse(remote.data().payload).data)
-            ) {
-              gate(
-                "旧端末とクラウドのデータが異なります。v2でバックアップ・同期してから移行してください",
-              );
-              uid = null;
-              window.hanBridge.close();
-              return;
-            }
-          }
-          accept(remote.data());
-        } else if (!meta && !remote.exists()) {
-          if (uid === owner && localStorage.getItem("hanwords-v1"))
-            window.hanBridge.apply({
-              data: JSON.parse(localStorage.getItem("hanwords-v1")),
-              mode: localStorage.getItem("hanwords-answer-mode"),
-            });
-          meta = { rev: 0, base: null };
-          persist();
-        }
-        el("cloudAccount").textContent = user.email;
-        gate("", true);
         el("adminPanel").hidden = !adm.exists();
         if (adm.exists()) {
           adminUnsub = f.onSnapshot(
@@ -322,6 +320,44 @@ async function boot() {
             (e) => status(e.message),
           );
         }
+        uid = user.uid;
+        window.hanBridge.open(uid);
+        ref = f.doc(db, "users", uid, "sync", "snapshot");
+        try {
+          meta = JSON.parse(localStorage.getItem(metaKey()) || "null");
+        } catch {}
+        const remote = await f.getDocFromServer(ref);
+        if (!meta && remote.exists()) {
+          if (
+            localStorage.getItem("hanwords-v3:" + uid) &&
+            JSON.stringify(window.hanBridge.get().data) !==
+              JSON.stringify(JSON.parse(remote.data().payload).data)
+          ) {
+            throw Error(
+              "端末とクラウドのデータが異なります。管理者に連絡してください",
+            );
+          }
+          const legacy =
+            uid === owner ? localStorage.getItem("hanwords-v1") : null;
+          if (legacy !== null) backupLegacy(legacy);
+          accept(remote.data());
+          if (legacy !== null) {
+            localStorage.removeItem("hanwords-v1");
+            localStorage.removeItem("hanwords-answer-mode");
+          }
+        } else if (!meta && !remote.exists()) {
+          if (uid === owner && localStorage.getItem("hanwords-v1"))
+            window.hanBridge.apply({
+              data: JSON.parse(localStorage.getItem("hanwords-v1")),
+              mode: localStorage.getItem("hanwords-answer-mode"),
+            });
+          meta = { rev: 0, base: null };
+          persist();
+        }
+        el("legacyBackup").hidden =
+          localStorage.getItem(legacyBackupKey()) === null;
+        el("cloudAccount").textContent = user.email;
+        gate("", true);
         function renderMembers(docs, target, panel, pending) {
           const host = el(target);
           host.replaceChildren();
@@ -387,6 +423,7 @@ async function boot() {
         await sync();
       } catch (e) {
         gate("接続失敗：" + e.message);
+        if (!adminPanel.hidden) el("gate").append(adminPanel);
         uid = null;
         window.hanBridge.close();
       }

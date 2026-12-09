@@ -142,7 +142,8 @@
                     <p id="cloudAccount"></p><button id="cloudLogin">Googleでログイン</button><button id="cloudLogout"
                         hidden>ログアウト</button><button id="cloudNow" hidden>今すぐ同期</button><button id="cloudResolve"
                         hidden>同期の競合を解決</button>
-                    <p id="cloudTime"></p><button id="deleteAccount">アカウント削除</button>
+                    <p id="cloudTime"></p><button id="legacyBackup" hidden>旧端末データのバックアップを保存</button><button
+                        id="deleteAccount">アカウント削除</button>
                     <div id="adminPanel" hidden>
                         <div id="pendingPanel" hidden>
                             <h2>承認待ちユーザー</h2>
@@ -163,7 +164,7 @@
     <script src="variants.js" defer></script>
     <script src="app.js" defer></script>
     <script src="firebase-config.js?v=31" defer></script>
-    <script type="module" src="sync.js?v=31"></script>
+    <script type="module" src="sync.js?v=32"></script>
 </body>
 
 </html>
