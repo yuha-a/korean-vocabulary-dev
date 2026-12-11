@@ -9,6 +9,7 @@ let state = { words: [], stats: {}, days: {}, variants: [] },
   correct = 0,
   wrong = 0,
   limit = 50,
+  wordsExpanded = false,
   editing = null,
   mistakes = [];
 function save(next = state) {
@@ -94,7 +95,15 @@ function wordsFromCSV(text) {
 function unique(ws) {
   return [...new Map(ws.map((w) => [key(w), w])).values()];
 }
+function setStudyScreen(active) {
+  $("studySetup").hidden = active;
+  document.querySelector("#privateApp nav").hidden = active;
+  document.querySelector("#privateApp header").hidden = active;
+  document.querySelector("#privateApp footer").hidden = active;
+  document.querySelector(".language-picker").hidden = active;
+}
 function stopQuiz() {
+  setStudyScreen(false);
   quiz = [];
   mistakes = [];
   $("resultPanel").hidden = true;
@@ -113,7 +122,22 @@ function refresh() {
   renderList();
   renderHistory();
 }
+function setWordsExpanded(expanded) {
+  wordsExpanded = expanded;
+  limit = 50;
+  $("search").value = "";
+  $("wordListPanel").hidden = !expanded;
+  $("toggleWords").setAttribute("aria-expanded", String(expanded));
+  $("toggleWords").textContent = expanded ? "非表示" : "表示";
+  renderList();
+}
 function renderList() {
+  if (!wordsExpanded) {
+    $("count").textContent = `${state.words.length}件`;
+    $("wordList").replaceChildren();
+    $("more").hidden = true;
+    return;
+  }
   const q = $("search").value.trim().toLowerCase(),
     list = state.words
       .filter((w) =>
@@ -642,10 +666,28 @@ $("start").onclick = () => {
   pos = correct = wrong = 0;
   graded = false;
   $("result").textContent = "";
+  setStudyScreen(true);
   $("quiz").hidden = false;
   show();
   $("quiz").scrollIntoView({ block: "start" });
 };
+function returnToStudy() {
+  stopQuiz();
+  $("start").focus();
+  $("studySetup").scrollIntoView({ block: "start" });
+}
+$("backStudy").onclick = () => {
+  if (
+    !confirm(
+      window.hanT(
+        "学習を終了して設定に戻りますか？採点済みの記録は保存されます。",
+      ),
+    )
+  )
+    return;
+  returnToStudy();
+};
+$("backResult").onclick = returnToStudy;
 $("answerForm").onsubmit = (e) => {
   e.preventDefault();
   const item = quiz[pos];
@@ -864,6 +906,7 @@ $("editor").onsubmit = (e) => {
     alert(err.message);
   }
 };
+$("toggleWords").onclick = () => setWordsExpanded(!wordsExpanded);
 $("search").oninput = () => {
   limit = 50;
   renderList();
@@ -1003,6 +1046,7 @@ window.hanBridge = {
       localStorage.getItem(KEY + ":mode") === "all" ? "all" : "any";
     stopQuiz();
     clearEditor();
+    setWordsExpanded(false);
     refresh();
   },
   close: (purge = false) => {
@@ -1014,7 +1058,7 @@ window.hanBridge = {
     state = { words: [], stats: {}, days: {}, variants: [] };
     stopQuiz();
     clearEditor();
-    $("search").value = "";
+    setWordsExpanded(false);
     refresh();
   },
   busy: () => quiz.length > 0,

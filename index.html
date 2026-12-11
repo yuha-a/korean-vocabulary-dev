@@ -28,7 +28,8 @@
             <nav><button data-tab="study">学習</button><button data-tab="manage">単語管理</button><button
                     data-tab="history">記録</button><button data-tab="settings">設定</button></nav>
             <section id="study">
-                <div class="panel"><label>単語帳<select id="deck"></select></label><label>出題方向<select id="direction">
+                <div id="studySetup" class="panel"><label>単語帳<select id="deck"></select></label><label>出題方向<select
+                            id="direction">
                             <option value="ko">韓国語 → 日本語</option>
                             <option value="ja">日本語 → 韓国語</option>
                             <option value="random">ランダム</option>
@@ -46,7 +47,7 @@
                             <option value="notFull">100%未満（習得済みを除外）</option>
                             <option value="new">未学習のみ</option>
                         </select></label><label class="check"><input type="checkbox"
-                            id="lowFirst">習熟度の低い順（ランダム順より優先）</label><button id="start" class="primary">学習開始</button>
+                            id="lowFirst">習熟度の低い順（ランダム順より優先）</label><button id="start" class="primary">学習開始！</button>
                 </div>
                 <div id="quiz" class="panel" hidden>
                     <p id="progress"></p><progress id="bar" value="0" max="1"></progress>
@@ -62,6 +63,7 @@
                     <p id="feedback" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><button
                         id="nextAnswer" class="primary" hidden>次の問題</button>
                     <p id="score"></p>
+                    <button id="backStudy" type="button">学習設定に戻る</button>
                 </div>
                 <p id="result" role="status"></p>
                 <div id="resultPanel" class="panel" hidden>
@@ -80,6 +82,7 @@
                                 class="wrong-dot"></i><b id="resultWrong"></b></span></div>
                     <h2 id="mistakeTitle"></h2>
                     <ul id="mistakeList"></ul>
+                    <button id="backResult" type="button">学習設定に戻る</button>
                 </div>
             </section>
             <section id="manage" hidden>
@@ -101,9 +104,15 @@
                                 required></label><label>分類<input id="ecat" required placeholder="初級800語"></label>
                         <div class="actions"><button type="submit" class="primary">保存</button><button type="button"
                                 id="clearEdit">新規入力</button></div>
-                    </form><input id="search" placeholder="単語・番号・分類を検索" type="search">
-                    <p id="count"></p>
-                    <div id="wordList"></div><button id="more" hidden>さらに表示</button>
+                    </form>
+                    <div class="word-list-heading">
+                        <p id="count"></p><button id="toggleWords" type="button" aria-expanded="false"
+                            aria-controls="wordListPanel">表示</button>
+                    </div>
+                    <div id="wordListPanel" hidden>
+                        <input id="search" placeholder="単語・番号・分類を検索" type="search">
+                        <div id="wordList"></div><button id="more" hidden>さらに表示</button>
+                    </div>
                 </div>
                 <div class="panel">
                     <h2>日本語の表記揺れ辞書</h2>

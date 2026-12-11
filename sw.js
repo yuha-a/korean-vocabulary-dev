@@ -1,4 +1,4 @@
-const CACHE_NAME = "hanwords-v32-alpha";
+const CACHE_NAME = "hanwords-v33-study-ui";
 const CORE = [
   "./",
   "./index.html",

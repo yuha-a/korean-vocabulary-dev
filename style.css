@@ -580,3 +580,19 @@ a {
 [hidden] {
   display: none !important;
 }
+
+.word-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#wordListPanel {
+  display: grid;
+  gap: 12px;
+}
+#backStudy,
+#backResult {
+  color: var(--muted);
+  width: 100%;
+}
