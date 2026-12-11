@@ -596,3 +596,18 @@ a {
   color: var(--muted);
   width: 100%;
 }
+
+/* Monthly history: sticky header and a seven-row viewport. */
+.daily-table-wrap {
+  overflow-y: auto;
+}
+.daily-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--flash);
+}
+.master-range > summary {
+  cursor: pointer;
+  font-weight: 600;
+}

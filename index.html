@@ -28,8 +28,8 @@
             <nav><button data-tab="study">学習</button><button data-tab="manage">単語管理</button><button
                     data-tab="history">記録</button><button data-tab="settings">設定</button></nav>
             <section id="study">
-                <div id="studySetup" class="panel"><label>単語帳<select id="deck"></select></label><label>出題方向<select
-                            id="direction">
+                <div id="studySetup" class="panel"><label>ラベル<select id="studyLabel"></select></label><label>単語帳<select
+                            id="deck"></select></label><label>出題方向<select id="direction">
                             <option value="ko">韓国語 → 日本語</option>
                             <option value="ja">日本語 → 韓国語</option>
                             <option value="random">ランダム</option>
@@ -88,8 +88,8 @@
             <section id="manage" hidden>
                 <div class="panel">
                     <h2>CSV読み込み</h2>
-                    <p>UTF-8 CSV：id,korean,japanese,category</p><a
-                        href="data:text/csv;charset=utf-8,id%2Ckorean%2Cjapanese%2Ccategory%0A"
+                    <p>UTF-8 CSV：id,korean,japanese,category,label</p><a
+                        href="data:text/csv;charset=utf-8,id%2Ckorean%2Cjapanese%2Ccategory%2Clabel%0A"
                         download="template.csv">サンプルCSV</a><label>取り込み方式<select id="importMode">
                             <option value="merge">追加・更新（分類＋番号が同じ単語を更新）</option>
                             <option value="replace">全単語を差し替え（学習記録も初期化）</option>
@@ -101,7 +101,9 @@
                     <form id="editor"><label>番号<input id="eid" type="number" min="1" step="1"
                                 required></label><label>韓国語<input id="eko" required
                                 lang="ko"></label><label>日本語（複数の訳は「、」で区切る）<input id="eja"
-                                required></label><label>分類<input id="ecat" required placeholder="初級800語"></label>
+                                required></label><label>分類<input id="ecat" required
+                                placeholder="初級800語"></label><label>ラベル<input id="elabel" list="labelOptions"
+                                required></label><datalist id="labelOptions"></datalist>
                         <div class="actions"><button type="submit" class="primary">保存</button><button type="button"
                                 id="clearEdit">新規入力</button></div>
                     </form>
@@ -110,7 +112,7 @@
                             aria-controls="wordListPanel">表示</button>
                     </div>
                     <div id="wordListPanel" hidden>
-                        <input id="search" placeholder="単語・番号・分類を検索" type="search">
+                        <input id="search" placeholder="単語・番号・分類・ラベルを検索" type="search">
                         <div id="wordList"></div><button id="more" hidden>さらに表示</button>
                     </div>
                 </div>
@@ -133,13 +135,15 @@
             </section>
             <section id="history" hidden>
                 <div class="panel">
-                    <h2>学習記録</h2><label>習熟度の単語帳<select id="masterDeck"></select></label>
+                    <h2>学習記録</h2><label>習熟度のラベル<select id="masterLabel"></select></label><label>習熟度の単語帳<select
+                            id="masterDeck"></select></label>
                     <div id="masterSummary"></div>
-                    <h2>100語ごとの習熟度</h2>
+                    <h2>ラベル・カテゴリ別の習熟度</h2>
                     <div id="masterRanges"></div>
                     <p class="muted">
                         各方向で4回連続正解すると100%。不正解でその方向の連続正解数は0に戻ります。総合は2方向の平均です。旧版の正誤記録は累計に残りますが、方向別習熟度には反映しません。</p>
                     <h2 class="daily-heading">日別の学習記録</h2>
+                    <label>表示年月<select id="historyMonth"></select></label>
                     <p id="summary" class="daily-summary"></p>
                     <div id="days"></div><button id="resetHistory">学習記録を初期化</button>
                 </div>

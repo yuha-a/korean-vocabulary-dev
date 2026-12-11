@@ -1,4 +1,13 @@
 const hanDict = {
+  ラベル: "라벨",
+  習熟度のラベル: "숙련도 라벨",
+  "ラベル・カテゴリ別の習熟度": "라벨·분류별 숙련도",
+  表示年月: "표시 연월",
+  月間累計問題数: "월간 누적 문제 수",
+  "単語・番号・分類・ラベルを検索": "단어·번호·분류·라벨 검색",
+  ラベルを入力してください: "라벨을 입력하세요",
+  "CSVの見出しは id,korean,japanese,category,label にしてください":
+    "CSV 헤더는 id,korean,japanese,category,label 이어야 합니다",
   旧端末データのバックアップを保存: "이전 기기 데이터 백업 저장",
   韓国語単語帳: "한국어 단어장",
   接続設定を確認中: "연결 설정 확인 중",
@@ -139,7 +148,7 @@ const hanDict = {
     while ((n = walker.nextNode())) {
       if (
         n.parentElement.closest(
-          "script,style,#word,#wordList .entry div,#mistakeList strong",
+          "script,style,[data-user-text],#word,#wordList .entry div,#mistakeList strong",
         )
       )
         continue;

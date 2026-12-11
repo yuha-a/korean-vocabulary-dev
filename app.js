@@ -59,7 +59,10 @@ function parseCSV(text) {
   }
   return rows.filter((r) => r.some((c) => c.trim()));
 }
-function validate(w) {
+function legacyLabel(category) {
+  return /^(初級|中級|上級)/.exec(category)?.[0] || "未分類";
+}
+function validate(w, legacy = false) {
   if (
     !w ||
     !Number.isSafeInteger(Number(w.id)) ||
@@ -69,19 +72,28 @@ function validate(w) {
     )
   )
     throw Error("番号・韓国語・日本語・分類を確認してください");
+  const label =
+    legacy && w.label === undefined ? legacyLabel(w.category.trim()) : w.label;
+  if (typeof label !== "string" || !label.trim())
+    throw Error(window.hanT("ラベルを入力してください"));
   return {
     id: Number(w.id),
     korean: w.korean.trim(),
     japanese: w.japanese.trim(),
     category: w.category.trim(),
+    label: label.trim(),
   };
 }
 function wordsFromCSV(text) {
   const rows = parseCSV(text),
     h = rows.shift()?.map((x) => x.trim().toLowerCase()) || [],
-    cols = ["id", "korean", "japanese", "category"];
+    cols = ["id", "korean", "japanese", "category", "label"];
   if (cols.some((c) => !h.includes(c)))
-    throw Error("CSVの見出しは id,korean,japanese,category にしてください");
+    throw Error(
+      window.hanT(
+        "CSVの見出しは id,korean,japanese,category,label にしてください",
+      ),
+    );
   return rows.map((r, i) => {
     try {
       return validate(
@@ -110,15 +122,40 @@ function stopQuiz() {
   $("quiz").hidden = true;
   $("result").textContent = "";
 }
+function fillSelect(id, values) {
+  const sel = $(id),
+    old = sel.value;
+  sel.replaceChildren(new Option("すべて", ""));
+  for (const value of [...new Set(values)].sort()) {
+    const option = new Option(value, value);
+    option.dataset.userText = "true";
+    sel.add(option);
+  }
+  sel.value = [...sel.options].some((o) => o.value === old) ? old : "";
+}
+function refreshDeck() {
+  fillSelect(
+    "deck",
+    state.words
+      .filter(
+        (w) => !$("studyLabel").value || w.label === $("studyLabel").value,
+      )
+      .map((w) => w.category),
+  );
+}
+$("studyLabel").onchange = refreshDeck;
 function refresh() {
   renderVariants();
-  const old = $("deck").value;
-  $("deck").replaceChildren(new Option("すべて", ""));
-  for (const c of [...new Set(state.words.map((w) => w.category))].sort())
-    $("deck").add(new Option(c, c));
-  $("deck").value = [...$("deck").options].some((o) => o.value === old)
-    ? old
-    : "";
+  fillSelect(
+    "studyLabel",
+    state.words.map((w) => w.label),
+  );
+  refreshDeck();
+  $("labelOptions").replaceChildren(
+    ...[...new Set(state.words.map((w) => w.label))]
+      .sort()
+      .map((v) => new Option(v, v)),
+  );
   renderList();
   renderHistory();
 }
@@ -141,7 +178,7 @@ function renderList() {
   const q = $("search").value.trim().toLowerCase(),
     list = state.words
       .filter((w) =>
-        [w.id, w.korean, w.japanese, w.category].some((v) =>
+        [w.id, w.korean, w.japanese, w.category, w.label].some((v) =>
           String(v).toLowerCase().includes(q),
         ),
       )
@@ -154,7 +191,7 @@ function renderList() {
     const d = document.createElement("div"),
       s = document.createElement("small");
     d.textContent = `${w.korean} — ${w.japanese}`;
-    s.textContent = `${w.category} / ${w.id} / 総合 ${mastery(w, "random")}%（韓日 ${mastery(w, "ko")}%・日韓 ${mastery(w, "ja")}%）`;
+    s.textContent = `${w.label} / ${w.category} / ${w.id} / 総合 ${mastery(w, "random")}%（韓日 ${mastery(w, "ko")}%・日韓 ${mastery(w, "ja")}%）`;
     d.append(document.createElement("br"), s);
     const edit = document.createElement("button"),
       del = document.createElement("button");
@@ -166,6 +203,7 @@ function renderList() {
       $("eko").value = w.korean;
       $("eja").value = w.japanese;
       $("ecat").value = w.category;
+      $("elabel").value = w.label;
       $("editor").scrollIntoView({ block: "center" });
     };
     del.onclick = () => {
@@ -225,13 +263,19 @@ function meter(parent, label, value, cls = "") {
   parent.append(row);
 }
 function renderMastery() {
-  const sel = $("masterDeck"),
-    old = sel.value;
-  sel.replaceChildren(new Option("すべて", ""));
-  for (const c of [...new Set(state.words.map((w) => w.category))].sort())
-    sel.add(new Option(c, c));
-  sel.value = [...sel.options].some((o) => o.value === old) ? old : "";
-  const ws = state.words.filter((w) => !sel.value || w.category === sel.value),
+  const sel = $("masterDeck");
+  fillSelect(
+    "masterLabel",
+    state.words.map((w) => w.label),
+  );
+  const selected = state.words.filter(
+    (w) => !$("masterLabel").value || w.label === $("masterLabel").value,
+  );
+  fillSelect(
+    "masterDeck",
+    selected.map((w) => w.category),
+  );
+  const ws = selected.filter((w) => !sel.value || w.category === sel.value),
     box = $("masterSummary"),
     ranges = $("masterRanges");
   box.replaceChildren();
@@ -255,36 +299,64 @@ function renderMastery() {
   );
   const groups = new Map();
   for (const w of ws) {
-    const n = Math.floor((w.id - 1) / 100) * 100 + 1,
-      k = JSON.stringify([w.category, n]);
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(w);
+    if (!groups.has(w.label)) groups.set(w.label, []);
+    groups.get(w.label).push(w);
   }
-  for (const [k, items] of [...groups].sort(([a], [b]) => {
-    const x = JSON.parse(a),
-      y = JSON.parse(b);
-    return x[0].localeCompare(y[0]) || x[1] - y[1];
-  })) {
-    const [c, n] = JSON.parse(k);
-    const panel = document.createElement("div");
+  for (const [label, items] of [...groups].sort(([a], [b]) =>
+    a.localeCompare(b),
+  )) {
+    const panel = document.createElement("details"),
+      heading = document.createElement("summary");
     panel.className = "master-range";
-    meter(
-      panel,
-      `${sel.value ? "" : c + " / "}${n}〜${n + 99}（${items.length}語）`,
-      avg(items, "random"),
-    );
+    heading.textContent = `${label} / ${avg(items, "random")}% (${items.length})`;
+    heading.dataset.userText = "true";
+    panel.append(heading);
     meter(panel, "韓 → 日", avg(items, "ko"), "ko");
     meter(panel, "日 → 韓", avg(items, "ja"), "ja");
+    for (const category of [...new Set(items.map((w) => w.category))].sort()) {
+      const subset = items.filter((w) => w.category === category);
+      const section = document.createElement("div");
+      section.className = "master-range";
+      meter(section, `${category} (${subset.length})`, avg(subset, "random"));
+      meter(section, "韓 → 日", avg(subset, "ko"), "ko");
+      meter(section, "日 → 韓", avg(subset, "ja"), "ja");
+      panel.append(section);
+    }
     ranges.append(panel);
   }
   if (!ws.length) ranges.textContent = "単語を登録してください。";
 }
 $("masterDeck").onchange = renderMastery;
+$("masterLabel").onchange = () => {
+  $("masterDeck").value = "";
+  renderMastery();
+};
+let historyMonth = "",
+  lastCurrentMonth = "";
+$("historyMonth").onchange = () => {
+  historyMonth = $("historyMonth").value;
+  renderHistory();
+};
 function renderHistory() {
-  const entries = Object.entries(state.days).sort(([a], [b]) =>
+  const allEntries = Object.entries(state.days).sort(([a], [b]) =>
     b.localeCompare(a),
   );
-  const sum = entries.reduce(
+  const currentMonth = dayKey().slice(0, 7);
+  if (lastCurrentMonth !== currentMonth) historyMonth = currentMonth;
+  lastCurrentMonth = currentMonth;
+  const months = [
+    ...new Set([currentMonth, ...allEntries.map(([day]) => day.slice(0, 7))]),
+  ]
+    .sort()
+    .reverse();
+  if (!months.includes(historyMonth)) historyMonth = currentMonth;
+  $("historyMonth").replaceChildren(...months.map((m) => new Option(m, m)));
+  $("historyMonth").value = historyMonth;
+  const entries = allEntries.filter(([day]) =>
+    day.startsWith(historyMonth + "-"),
+  );
+  const monthlyTotal = entries.reduce((a, [, d]) => a + d.right + d.wrong, 0);
+  const sum = allEntries.reduce(
     (a, [, d]) => ({ right: a.right + d.right, wrong: a.wrong + d.wrong }),
     { right: 0, wrong: 0 },
   );
@@ -294,6 +366,7 @@ function renderHistory() {
   summary.replaceChildren();
   for (const [label, value] of [
     ["累計問題数", `${total}問`],
+    ["月間累計問題数", `${monthlyTotal}問`],
     ["累計正答率", total ? `${rate}%` : "—"],
   ]) {
     const box = document.createElement("span"),
@@ -305,6 +378,7 @@ function renderHistory() {
     summary.append(box);
   }
   const days = $("days");
+  days.firstElementChild?._historyObserver?.disconnect();
   days.replaceChildren();
   if (!entries.length) {
     const msg = document.createElement("p");
@@ -359,6 +433,18 @@ function renderHistory() {
     }
     wrap.append(table);
     days.append(wrap);
+    if (body.rows.length > 7) {
+      const resize = () => {
+        if (!wrap.isConnected || !wrap.clientWidth) return;
+        wrap.style.maxHeight = `${table.tHead.getBoundingClientRect().height + [...body.rows].slice(0, 7).reduce((h, row) => h + row.getBoundingClientRect().height, 0) + 2}px`;
+      };
+      if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(resize);
+        observer.observe(table);
+        wrap._historyObserver = observer;
+      }
+      resize();
+    }
   }
   renderMastery();
 }
@@ -632,6 +718,7 @@ $("start").onclick = () => {
   let items = state.words
     .filter(
       (w) =>
+        (!$("studyLabel").value || w.label === $("studyLabel").value) &&
         (!$("deck").value || w.category === $("deck").value) &&
         w.id >= from &&
         w.id <= to,
@@ -878,6 +965,7 @@ $("editor").onsubmit = (e) => {
         korean: $("eko").value,
         japanese: $("eja").value,
         category: $("ecat").value,
+        label: $("elabel").value,
       }),
       k = key(w);
     if (
@@ -929,9 +1017,11 @@ const esc = (v) => '"' + String(v).replaceAll('"', '""') + '"';
 $("exportCsv").onclick = () =>
   download(
     "words.csv",
-    "\uFEFFid,korean,japanese,category\r\n" +
+    "\uFEFFid,korean,japanese,category,label\r\n" +
       state.words
-        .map((w) => [w.id, w.korean, w.japanese, w.category].map(esc).join(","))
+        .map((w) =>
+          [w.id, w.korean, w.japanese, w.category, w.label].map(esc).join(","),
+        )
         .join("\r\n"),
     "text/csv;charset=utf-8",
   );
@@ -944,7 +1034,7 @@ $("backup").onclick = () =>
 function readState(raw) {
   if (!raw || !Array.isArray(raw.words) || !raw.stats || !raw.days)
     throw Error("バックアップ形式が不正です");
-  const words = unique(raw.words.map(validate)),
+  const words = unique(raw.words.map((w) => validate(w, true))),
     stats = {},
     days = {};
   const nonneg = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -1011,6 +1101,7 @@ for (const b of document.querySelectorAll("nav button"))
       x.classList.toggle("active", x === b);
       $(x.dataset.tab).hidden = x !== b;
     }
+    if (b.dataset.tab === "history") renderHistory();
   };
 async function init() {
   refresh();
@@ -1037,6 +1128,9 @@ window.hanBridge = {
     refresh();
   },
   open: (uid) => {
+    historyMonth = dayKey().slice(0, 7);
+    $("studyLabel").value = "";
+    $("masterLabel").value = "";
     KEY = "hanwords-v3:" + uid;
     const raw = localStorage.getItem(KEY);
     state = raw
